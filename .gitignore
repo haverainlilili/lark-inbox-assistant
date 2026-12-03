@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+config.json
+.env
+data/
+*.sqlite3*
+frontend/engagement_snapshot.json
+.DS_Store

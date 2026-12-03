@@ -1,0 +1,15 @@
+{
+  "llm": {
+    "enabled": false,
+    "base_url": "https://api.openai.com/v1",
+    "api_key": "",
+    "model": "gpt-4o-mini"
+  },
+  "feishu": {
+    "source_mode": "demo",
+    "sync_chat_ids": [],
+    "poll_interval_sec": 3,
+    "task_window_sec": 8,
+    "digest_interval_sec": 180
+  }
+}

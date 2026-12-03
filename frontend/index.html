@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工作消息助手 V2</title>
+  <link rel="stylesheet" href="/styles.css?v=2.6" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <h1 class="app-name">工作消息助手 <small>V2</small></h1>
+      </div>
+      <nav class="nav-tabs" aria-label="工作区">
+        <button class="nav-tab active" data-tab="overview" aria-controls="viewOverview" aria-pressed="true">
+          消息 <span class="unread-dot hidden" id="unreadBadge">0</span>
+        </button>
+        <button class="nav-tab" data-tab="rules" aria-controls="viewRules" aria-pressed="false">关注</button>
+      </nav>
+      <div class="topbar-right">
+        <span class="status-pill" id="statusPill">
+          <span class="dot"></span><span id="statusText">连接中</span>
+        </span>
+        <button class="btn-ghost hidden" id="btnToggleSim">演示注入</button>
+        <button class="btn-ghost" id="btnNotify">桌面通知</button>
+        <a class="btn-primary-soft hidden" id="openFeishuMini">飞书小窗 ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="demo-bar hidden" id="demoBar" aria-label="演示控制">
+    <button class="btn-solid" id="btnPlayDemo">播放演示</button>
+    <button class="btn-ghost" id="btnResetDemo">重置演示</button>
+    <span id="demoStep" role="status">准备就绪 · 使用示例群聊和任务</span>
+  </section>
+
+  <section class="sim-bar hidden" id="simBar">
+    <select id="simChatSelect" class="input input-inline"></select>
+    <input id="simSenderInput" class="input input-inline" style="width:110px" type="text" value="小周" placeholder="发送人" />
+    <input id="simMsgInput" class="input" style="flex:1;min-width:200px" type="text" placeholder="输入测试消息..." />
+    <button class="btn-solid" id="btnSendSim">发送</button>
+  </section>
+
+  <main class="main-area">
+    <div class="split-view" id="viewOverview" data-pane="inbox">
+      <div class="pane-picker" role="group" aria-label="消息类别">
+        <button class="seg active" data-pane="inbox" aria-pressed="true" aria-controls="inboxPane">
+          提醒 <span class="pane-count hidden" id="miniInboxCount"></span>
+        </button>
+        <button class="seg" data-pane="boards" aria-pressed="false" aria-controls="boardsPane">
+          汇总 <span class="pane-count hidden" id="miniBoardsCount"></span>
+        </button>
+      </div>
+      <section class="col-panel inbox-panel" id="inboxPane" aria-label="重点提醒">
+        <div class="col-head">
+          <div class="col-title-group">
+            <h2>重点提醒</h2>
+            <span class="section-count hidden" id="inboxCount"></span>
+          </div>
+          <div class="seg-group" id="inboxFilters">
+            <button class="seg active" data-filter="UNREAD">未读</button>
+            <button class="seg" data-filter="ALL">全部</button>
+          </div>
+        </div>
+        <div class="col-scroll"><div id="followInbox"></div><div id="inboxList"></div></div>
+      </section>
+
+      <section class="col-panel boards-panel" id="boardsPane" aria-label="群聊汇总">
+        <div class="col-head">
+          <div class="col-title-group">
+            <h2>群聊汇总</h2>
+            <span class="section-count" title="按与你的互动频次排序">近 24 小时</span>
+          </div>
+          <div class="board-toolbar">
+            <button class="btn-primary-soft" id="btnMarkBoardsRead" disabled>全部已读</button>
+            <button class="btn-ghost" id="btnRefreshBoards"><span aria-hidden="true">↻</span> 刷新汇总</button>
+          </div>
+        </div>
+        <div class="col-scroll" id="boardsList"></div>
+      </section>
+    </div>
+
+    <div class="rules-view hidden" id="viewRules" data-pane="tasks">
+      <div class="pane-picker" role="group" aria-label="关注类别">
+        <button class="seg active" data-pane="tasks" aria-pressed="true" aria-controls="tasksPane">任务</button>
+        <button class="seg" data-pane="persons" aria-pressed="false" aria-controls="personsPane">同事</button>
+        <button class="seg" data-pane="chats" aria-pressed="false" aria-controls="chatsPane">会话</button>
+      </div>
+      <section class="col-panel" id="tasksPane">
+        <div class="col-head">
+          <h2>关注任务</h2>
+          <button class="btn-solid btn-sm" id="btnOpenTaskModal">+ 新建任务</button>
+        </div>
+        <div class="col-scroll" id="tasksList"></div>
+      </section>
+
+      <section class="col-panel" id="personsPane">
+        <div class="col-head">
+          <h2>关注同事</h2>
+          <button class="btn-outline btn-sm" id="btnOpenPersonModal">+ 添加同事</button>
+        </div>
+        <div class="col-scroll" id="personsList"></div>
+      </section>
+
+      <section class="col-panel" id="chatsPane">
+        <div class="col-head">
+          <h2>飞书会话</h2>
+          <span class="muted-note" id="chatsCountHint"></span>
+        </div>
+        <div class="col-scroll" id="chatsList"></div>
+      </section>
+    </div>
+
+    <aside class="context-drawer hidden" id="contextDrawer">
+      <div class="drawer-head">
+        <div class="drawer-title-wrap">
+          <strong id="drawerChatName">原消息上下文</strong>
+          <span class="col-sub-pill" id="drawerChatMode"></span>
+        </div>
+        <div class="drawer-head-actions">
+          <a class="feishu-jump" id="drawerFeishuLink">去飞书 <span aria-hidden="true">↗</span></a>
+          <button class="btn-ghost btn-sm" id="btnCloseDrawer" aria-label="关闭上下文">✕</button>
+        </div>
+      </div>
+      <div class="drawer-scroll" id="drawerScroll">
+        <section class="drawer-summary hidden" id="drawerSummary">
+          <h3 id="drawerSummaryTitle"></h3>
+          <p id="drawerSummaryText"></p>
+        </section>
+        <div class="drawer-messages" id="drawerMessages"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-mask hidden" id="taskModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>新建跨群盯防任务</strong>
+        <button class="btn-ghost btn-sm" data-close="taskModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="taskTitleInput" class="input" type="text" placeholder="任务名称（如：网关压测跟进）" />
+        <input id="taskKeywordsInput" class="input" type="text" placeholder="触发关键词，逗号分隔（如：评测, 榜单, 阻塞, 上线）" />
+        <div class="field-hint">选择要关联的飞书会话（支持多选）：</div>
+        <div id="taskChatsCheckboxes" class="check-list"></div>
+        <input type="hidden" id="taskFromBoardChatId" value="" />
+        <input type="hidden" id="taskFromIssueId" value="" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" data-close="taskModal">取消</button>
+        <button class="btn-solid" id="btnSubmitTask">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask hidden" id="personModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>添加重点关注同事</strong>
+        <button class="btn-ghost btn-sm" data-close="personModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input id="personNameInput" class="input" type="text" placeholder="输入姓名（如：张总监）" />
+        <div class="quick-chips" id="personQuickChips"></div>
+        <select id="personFilterSelect" class="input">
+          <option value="NON_TRIVIAL">有实质发言即提醒（自动过滤收到/+1/表情）</option>
+          <option value="WORK_ONLY">仅工作进展或提问时提醒</option>
+        </select>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" data-close="personModal">取消</button>
+        <button class="btn-solid" id="btnSubmitPerson">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask hidden" id="followModal" role="dialog" aria-modal="true" aria-labelledby="followTitle">
+    <div class="modal-box">
+      <div class="modal-head"><strong id="followTitle">帮我盯一下</strong><button class="btn-ghost" data-close="followModal" aria-label="关闭">✕</button></div>
+      <div class="modal-body">
+        <div id="instructionLabel">
+          <div class="instruction-head"><span id="instructionName">跟进安排</span><button type="button" id="insertMention" class="btn-ghost btn-sm">@ 人员或群聊</button></div>
+          <div id="followText" class="input" role="textbox" contenteditable="plaintext-only" aria-multiline="true" aria-labelledby="instructionName" aria-controls="mentionList" aria-autocomplete="list" data-placeholder="例如：@小王 说部署好了，就通知 @小林 测评已开始。"></div>
+          <div id="mentionList" class="hidden" role="listbox" aria-label="人员和来源群聊"></div>
+        </div>
+        <div id="draftSpeaker"></div>
+        <div id="parseStatus" class="hidden" role="status">正在解析跟进安排…</div>
+        <div id="followFields"></div>
+        <div id="followError" role="status"></div>
+      </div>
+      <div class="modal-foot"><button id="followBack" class="btn-ghost hidden">修改描述</button><button class="btn-solid" id="followGo">解析安排</button></div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastStack"></div>
+  <script src="/app.js?v=2.1"></script>
+  <script src="/followup.js?v=2.7"></script>
+</body>
+</html>
